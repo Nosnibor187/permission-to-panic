@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Permission To Panic | Official Panic Authorisation Service</title>
+  <meta name="description" content="Official Panic Authorisation Service. Satirical panic permits for uncertain times." />
+
+  <!-- jsPDF for PDF download -->
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b0d12;
+      --panel:#111522;
+      --panel2:#0f1320;
+      --text:#eef2ff;
+      --muted:#a8b3cf;
+      --line:rgba(255,255,255,.10);
+      --good:#49f2a1;
+      --warn:#ffd36e;
+      --bad:#ff6b7a;
+      --shadow: 0 18px 60px rgba(0,0,0,.55);
+      --r:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(124,92,255,.20), transparent 55%),
+                  radial-gradient(900px 600px at 80% 30%, rgba(255,107,122,.16), transparent 55%),
+                  radial-gradient(900px 600px at 50% 90%, rgba(73,242,161,.12), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .wrap{
+      width:min(980px, 100%);
+      display:grid;
+      gap:18px;
+    }
+
+    header{
+      padding:22px 22px 18px;
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    header:before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(600px 240px at 20% 20%, rgba(255,255,255,.08), transparent 60%);
+      pointer-events:none;
+    }
+    .brand{
+      display:flex; gap:14px; align-items:flex-start; justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    h1{
+      margin:0;
+      letter-spacing:.4px;
+      font-size:clamp(22px, 3vw, 30px);
+    }
+    .sub{
+      margin:6px 0 0;
+      color:var(--muted);
+      line-height:1.35;
+      max-width:64ch;
+    }
+
+    .counter{
+      text-align:right;
+      font-family:var(--mono);
+      color:var(--muted);
+      line-height:1.15;
+      margin-top:4px;
+    }
+    .counter strong{
+      display:block;
+      color:var(--text);
+      font-size:18px;
+      letter-spacing:.4px;
+    }
+
+    main{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:18px;
+    }
+
+    @media (max-width: 860px){
+      main{grid-template-columns:1fr}
+      .counter{text-align:left}
+    }
+
+    .card{
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .card .pad{ padding:18px; }
+
+    .hero{
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      min-height: 320px;
+      justify-content:center;
+    }
+
+    .prompt{
+      font-size:18px;
+      color:var(--text);
+      margin:0;
+      line-height:1.3;
+    }
+    .hint{
+      margin:0;
+      color:var(--muted);
+      line-height:1.4;
+      font-size:14px;
+    }
+
+    .btn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.18);
+      background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      color:var(--text);
+      border-radius:14px;
+      padding:14px 16px;
+      font-weight:700;
+      letter-spacing:.5px;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transform: translateY(0);
+      transition: transform .12s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .btn:hover{ border-color: rgba(255,255,255,.32); }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+    .btn .glint{
+      position:absolute; inset:-40% -50%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent);
+      transform: translateX(-30%) rotate(12deg);
+      transition: transform .6s ease;
+      pointer-events:none;
+    }
+    .btn:hover .glint{ transform: translateX(40%) rotate(12deg); }
+
+    .row{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,.14);
+      color:var(--muted);
+      font-weight:600;
+    }
+    .ghost:hover{ color:var(--text); border-color: rgba(255,255,255,.28); }
+
+    .result{
+      min-height: 320px;
+    }
+
+    /* Watermark seal */
+    .seal{
+      position:absolute;
+      right:-34px; top:-34px;
+      width:170px; height:170px;
+      border-radius:999px;
+      border:2px dashed rgba(255,255,255,.12);
+      transform: rotate(-12deg);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .seal:before{
+      content:"OFFICIAL";
+      position:absolute; inset:0;
+      display:flex; align-items:center; justify-content:center;
+      font-family:var(--mono);
+      letter-spacing:2px;
+      font-size:12px;
+      color:rgba(255,255,255,.18);
+    }
+
+    .meta{
+      display:flex; align-items:flex-start; justify-content:space-between;
+      gap:12px; flex-wrap:wrap;
+      padding-bottom:10px;
+      border-bottom:1px solid var(--line);
+      margin-bottom:12px;
+    }
+
+    .badge{
+      font-family:var(--mono);
+      font-weight:800;
+      letter-spacing:1px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.05);
+      display:inline-flex; align-items:center; gap:8px;
+      opacity:0;
+      transform: scale(.65) rotate(-9deg);
+      filter: blur(.2px);
+    }
+    .badge.show{
+      animation: stamp .28s ease-out forwards;
+    }
+    @keyframes stamp{
+      0%{opacity:0; transform: scale(.65) rotate(-9deg);}
+      70%{opacity:1; transform: scale(1.06) rotate(2deg);}
+      100%{opacity:1; transform: scale(1) rotate(0deg);}
+    }
+
+    .idbox{
+      font-family:var(--mono);
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+      text-align:right;
+      min-width: 180px;
+    }
+    .idbox strong{
+      display:block;
+      color:var(--text);
+      font-size:14px;
+    }
+
+    .label{
+      font-family:var(--mono);
+      color:rgba(255,255,255,.55);
+      letter-spacing:1px;
+      font-size:11px;
+      margin:0 0 6px;
+      text-transform:uppercase;
+    }
+    .text{
+      margin:0 0 14px;
+      color:var(--text);
+      line-height:1.55;
+      font-size:15px;
+    }
+    .muted{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+      margin:0;
+    }
+
+    .processing{
+      font-family:var(--mono);
+      color:var(--muted);
+      border:1px dashed rgba(255,255,255,.14);
+      border-radius:14px;
+      padding:14px;
+      margin:10px 0 0;
+      min-height: 56px;
+      display:flex; align-items:center;
+    }
+
+    /* Forecast card styles */
+    .forecast{
+      grid-column: 1 / -1;
+    }
+    .forecastHeader{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      padding-bottom:10px;
+      border-bottom:1px solid var(--line);
+      margin-bottom:12px;
+    }
+    .forecastHeader h2{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.5px;
+    }
+    .forecastGrid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:12px;
+    }
+    @media (max-width: 860px){
+      .forecastGrid{ grid-template-columns: 1fr; }
+    }
+    .slot{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+      border-radius:14px;
+      padding:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .slot:before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(320px 140px at 20% 20%, rgba(255,255,255,.06), transparent 60%);
+      pointer-events:none;
+    }
+    .slotTitle{
+      font-family:var(--mono);
+      color:rgba(255,255,255,.6);
+      letter-spacing:1px;
+      font-size:11px;
+      text-transform:uppercase;
+      margin:0 0 8px;
+    }
+    .slotText{
+      margin:0;
+      color:var(--text);
+      line-height:1.45;
+      font-size:14px;
+    }
+
+    footer{
+      padding:14px 18px;
+      border:1px solid var(--line);
+      border-radius:var(--r);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .tiny{
+      font-family:var(--mono);
+      opacity:.9;
+    }
+
+    .toast{
+      position:fixed;
+      bottom:18px; left:50%;
+      transform:translateX(-50%);
+      background:rgba(20,24,36,.92);
+      border:1px solid rgba(255,255,255,.14);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:999px;
+      font-size:13px;
+      box-shadow:var(--shadow);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(-4px);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div>
+          <h1>PERMISSION TO PANIC</h1>
+          <p class="sub">Official Panic Authorisation Service. A public utility for uncertain times and questionable vibes.</p>
+        </div>
+
+        <div class="counter" aria-live="polite">
+          GLOBAL PANIC REQUESTS TODAY
+          <strong id="globalCount">0</strong>
+          <div class="tiny" id="dateStamp"></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="pad hero">
+          <p class="prompt">Do you require permission to panic?</p>
+          <p class="hint">Press the button. We will consult the Department of Global Vibes and issue a formal decision.</p>
+
+          <button class="btn" id="requestBtn">
+            <span class="glint" aria-hidden="true"></span>
+            REQUEST OFFICIAL AUTHORISATION
+          </button>
+
+          <div class="row">
+            <button class="btn ghost" id="rerollBtn" disabled>REROLL DECISION</button>
+            <button class="btn ghost" id="copyBtn" disabled>COPY LINK</button>
+            <button class="btn ghost" id="pdfBtn" disabled>DOWNLOAD PERMIT (PDF)</button>
+          </div>
+
+          <div class="processing" id="processingBox" hidden>
+            <span id="processingText">Processing…</span>
+          </div>
+
+          <p class="muted">Satirical only. Panic should be conducted responsibly and with snacks.</p>
+        </div>
+      </section>
+
+      <section class="card result">
+        <div class="seal" aria-hidden="true"></div>
+        <div class="pad" id="resultCard">
+          <p class="muted">No permit issued yet. Your paperwork is suspiciously empty.</p>
+        </div>
+      </section>
+
+      <!-- Daily Panic Forecast -->
+      <section class="card forecast" aria-live="polite">
+        <div class="pad">
+          <div class="forecastHeader">
+            <div>
+              <h2>DAILY PANIC FORECAST</h2>
+              <p class="muted" style="margin-top:6px;">Compiled by the Bureau of Vibes. Updated whenever someone blinks too loudly.</p>
+            </div>
+            <div class="tiny" id="forecastStamp"></div>
+          </div>
+
+          <div class="forecastGrid">
+            <div class="slot">
+              <p class="slotTitle">Morning</p>
+              <p class="slotText" id="forecastMorning">Loading forecast…</p>
+            </div>
+            <div class="slot">
+              <p class="slotTitle">Afternoon</p>
+              <p class="slotText" id="forecastAfternoon">Loading forecast…</p>
+            </div>
+            <div class="slot">
+              <p class="slotTitle">Evening</p>
+              <p class="slotText" id="forecastEvening">Loading forecast…</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div>© <span id="year"></span> PermissionToPanic.com • A Cantrightnow service</div>
+      <div class="tiny">This tool provides satirical authorisation only. No refunds. No calm.</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied.</div>
+
+<script>
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+
+  const requestBtn = $("#requestBtn");
+  const rerollBtn  = $("#rerollBtn");
+  const copyBtn    = $("#copyBtn");
+  const pdfBtn     = $("#pdfBtn");
+
+  const resultCard = $("#resultCard");
+  const globalCountEl = $("#globalCount");
+  const dateStampEl = $("#dateStamp");
+
+  const processingBox = $("#processingBox");
+  const processingText = $("#processingText");
+
+  const toast = $("#toast");
+
+  const forecastStamp = $("#forecastStamp");
+  const forecastMorning = $("#forecastMorning");
+  const forecastAfternoon = $("#forecastAfternoon");
+  const forecastEvening = $("#forecastEvening");
+
+  const todayKey = () => {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,"0");
+    const dd = String(d.getDate()).padStart(2,"0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  // ---- Seeded RNG (deterministic per day)
+  function xmur3(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function() {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function seededPick(arr, rand){
+    return arr[Math.floor(rand() * arr.length)];
+  }
+
+  // ---- Daily forecast pools
+  const forecastPool = {
+    morning: [
+      "Low-level dread with occasional optimism glitches.",
+      "Emails will feel louder than usual.",
+      "A calm start, then one headline will tap you on the shoulder.",
+      "Manageable vibes. Keep a snack nearby as a precaution.",
+      "Quiet confidence until someone says “just a quick question”.",
+      "Brief serenity. Suspicious, but real."
+    ],
+    afternoon: [
+      "Economic uncertainty enters the chat wearing sunglasses.",
+      "Mild geopolitical eyebrow-raising expected.",
+      "Productivity may be replaced by chart-refreshing.",
+      "A small wave of doomscroll temptation. Resist gently.",
+      "Someone will say “we’re monitoring the situation” and mean nothing.",
+      "Vibes fluctuate between “fine” and “hm.”"
+    ],
+    evening: [
+      "Existential reflection with a chance of dramatic sighing.",
+      "Soft panic possible. Recommended: tea and denial.",
+      "Late-night clarity: you cannot control the timeline.",
+      "Background unease. Treat with comfort TV.",
+      "A calm finish unless you check the news before bed (don’t).",
+      "Silent contemplation. Staring into the middle distance likely."
+    ]
+  };
+
+  function renderDailyForecast(){
+    const d = new Date();
+    forecastStamp.textContent = d.toLocaleDateString(undefined, { weekday:"short", year:"numeric", month:"short", day:"numeric" });
+
+    const seedFn = xmur3("ptp-forecast-" + todayKey());
+    const rand = mulberry32(seedFn());
+
+    forecastMorning.textContent = seededPick(forecastPool.morning, rand);
+    forecastAfternoon.textContent = seededPick(forecastPool.afternoon, rand);
+    forecastEvening.textContent = seededPick(forecastPool.evening, rand);
+  }
+
+  // ---- "Global" counter simulation (localStorage)
+  const counterStoreKey = (dateStr) => `ptp_global_count_${dateStr}`;
+  const requestStoreKey = (dateStr) => `ptp_request_seq_${dateStr}`;
+
+  function getCount() {
+    const k = counterStoreKey(todayKey());
+    return Number(localStorage.getItem(k) || "18742");
+  }
+  function setCount(n) {
+    localStorage.setItem(counterStoreKey(todayKey()), String(n));
+  }
+
+  function nextRequestNumber() {
+    const k = requestStoreKey(todayKey());
+    const n = Number(localStorage.getItem(k) || "0") + 1;
+    localStorage.setItem(k, String(n));
+    return n;
+  }
+
+  function formatInt(n){
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function updateHeaderCount(){
+    const d = new Date();
+    dateStampEl.textContent = d.toLocaleDateString(undefined, { weekday:"short", year:"numeric", month:"short", day:"numeric" });
+    globalCountEl.textContent = formatInt(getCount());
+  }
+
+  // ---- 50 sample outputs
+  const outputs = [
+    {status:"FULLY AUTHORISED", level:"bad", reason:"Three separate economists used the word “interesting.”", rec:"Pace room while checking news every 14 seconds."},
+    {status:"CONDITIONALLY APPROVED", level:"warn", reason:"Markets appear to be improvising.", rec:"Concerned eyebrow raising."},
+    {status:"LIMITED PANIC GRANTED", level:"warn", reason:"Someone important said “we are monitoring the situation.”", rec:"Quiet internal screaming."},
+    {status:"PANIC DENIED", level:"good", reason:"Chaos levels currently within historical norms.", rec:"Hydrate and carry on."},
+    {status:"MILD PANIC PERMITTED", level:"warn", reason:"Several billionaires have started building bunkers again.", rec:"Light doomscrolling."},
+    {status:"FULL PANIC AUTHORISED", level:"bad", reason:"Experts are disagreeing on television using large charts.", rec:"Dramatic sighing."},
+    {status:"TEMPORARY PANIC WINDOW OPEN", level:"warn", reason:"The phrase “global tensions” has appeared four times today.", rec:"Nervous tea making."},
+    {status:"MODERATE PANIC", level:"warn", reason:"The vibes are noticeably off.", rec:"Stare out of a window thoughtfully."},
+    {status:"PANIC POSTPONED", level:"good", reason:"Administrative backlog in the Department of Catastrophe.", rec:"Check again later (politely)."},
+    {status:"CONTROLLED PANIC APPROVED", level:"warn", reason:"Several graphs pointed downwards simultaneously.", rec:"Spreadsheet-based worrying."},
+
+    {status:"PANIC AUTHORISED", level:"bad", reason:"Someone on the internet said “this time it’s different.”", rec:"Concerned whispering."},
+    {status:"PANIC OPTIONAL", level:"good", reason:"News cycle currently spinning aggressively.", rec:"Mild pacing."},
+    {status:"EMERGENCY PANIC GRANTED", level:"bad", reason:"Markets opened and immediately looked confused.", rec:"Fast walking in small circles."},
+    {status:"PANIC DENIED", level:"good", reason:"Nothing unusual besides everything.", rec:"Carry snacks and pretend it’s fine."},
+    {status:"MILD ALARM", level:"warn", reason:"Three geopolitical analysts used the phrase “complex situation.”", rec:"Raised eyebrows with intention."},
+    {status:"PANIC RECOMMENDED", level:"warn", reason:"The phrase “historic moment” is trending again.", rec:"Deep sighs at regular intervals."},
+    {status:"PARTIAL PANIC", level:"warn", reason:"Several countries are doing vague military exercises.", rec:"Concerned map checking."},
+    {status:"PANIC DEFERRED", level:"good", reason:"Crisis currently scheduled for later this week.", rec:"Relax briefly, suspiciously."},
+    {status:"BUREAUCRATICALLY APPROVED PANIC", level:"warn", reason:"Paperwork completed successfully.", rec:"Structured worrying in 20-minute blocks."},
+    {status:"MODERATE EXISTENTIAL CONCERN", level:"warn", reason:"Markets behaving like experimental jazz.", rec:"Slow pacing, eyes narrowed."},
+
+    {status:"PANIC PERMITTED", level:"warn", reason:"Headlines include the phrase “uncertain times.”", rec:"Mild doomscrolling."},
+    {status:"PANIC DENIED", level:"good", reason:"Current chaos quota already exceeded yesterday.", rec:"Make tea. Accept mystery."},
+    {status:"HIGH ALERT", level:"bad", reason:"Analysts described events as “fluid.”", rec:"Strategic sighing with hand on chin."},
+    {status:"PANIC ENCOURAGED", level:"bad", reason:"Several graphs have become arrows.", rec:"Nervous laughter in moderation."},
+    {status:"CALM RECOMMENDED", level:"good", reason:"Nothing catastrophic has happened in the last four hours.", rec:"Take the win. Don’t jinx it."},
+
+    {status:"PANIC UNDER REVIEW", level:"warn", reason:"Experts are currently arguing about terminology.", rec:"Watch cautiously, blink slowly."},
+    {status:"MINOR PANIC", level:"warn", reason:"Economists shrugging publicly.", rec:"Concerned frowning and snacks."},
+    {status:"FULL PANIC", level:"bad", reason:"Someone said “systemic risk.”", rec:"Dramatic pacing with purpose."},
+    {status:"PANIC SUSPENDED", level:"good", reason:"Situation confusing but not yet dramatic enough.", rec:"Wait nervously, refresh gently."},
+    {status:"PANIC APPROVED", level:"warn", reason:"Several markets doing interpretive dance.", rec:"Spreadsheet staring (no sudden movements)."},
+
+    {status:"CONDITIONAL PANIC", level:"warn", reason:"Too many people are saying “don’t panic.”", rec:"Light suspicion and a slow inhale."},
+    {status:"MILD CONCERN", level:"good", reason:"Geopolitical chessboard described as “active.”", rec:"Concerned tea drinking."},
+    {status:"PANIC LIKELY", level:"warn", reason:"Multiple breaking-news banners are active simultaneously.", rec:"Sit down briefly. Reassess."},
+    {status:"PANIC TEMPORARILY AUTHORISED", level:"warn", reason:"Someone used the phrase “worst-case scenario.”", rec:"Dramatic head shaking."},
+    {status:"PANIC CANCELLED", level:"good", reason:"Situation downgraded to “confusing.”", rec:"Stretch. Blink. Continue."},
+
+    {status:"PANIC APPROVED", level:"warn", reason:"Experts appeared on TV with very serious faces.", rec:"Quiet muttering and pacing."},
+    {status:"MODERATE PANIC", level:"warn", reason:"Markets reacting emotionally.", rec:"Refresh charts like it’s a hobby."},
+    {status:"PANIC NOT YET", level:"good", reason:"Crisis still warming up.", rec:"Stretching exercises and denial."},
+    {status:"EMERGENCY PANIC", level:"bad", reason:"Several governments issued statements simultaneously.", rec:"Rapid tea consumption."},
+    {status:"PANIC PENDING", level:"warn", reason:"Situation still developing dramatically.", rec:"Keep refreshing, but blink sometimes."},
+
+    {status:"PANIC APPROVED", level:"warn", reason:"Analysts used the phrase “uncharted territory.”", rec:"Slow pacing, eyes narrowed."},
+    {status:"PANIC OPTIONAL", level:"good", reason:"Situation unclear but vibes questionable.", rec:"Deep breathing and sarcasm."},
+    {status:"PANIC ENCOURAGED", level:"bad", reason:"Financial markets behaving like startled pigeons.", rec:"Mild chaos, controlled."},
+    {status:"PANIC DEFERRED", level:"good", reason:"Officials are still choosing adjectives.", rec:"Stand by, snack-ready."},
+    {status:"PANIC ALLOWED", level:"warn", reason:"Several experts look tired.", rec:"Concerned silence and a cup of something warm."},
+
+    {status:"PANIC UPGRADE", level:"bad", reason:"Charts are now color-coded red.", rec:"Dramatic coffee drinking."},
+    {status:"MILD PANIC", level:"warn", reason:"Geopolitics entered its “awkward stage.”", rec:"Concerned map staring."},
+    {status:"PANIC RECOMMENDED", level:"warn", reason:"The phrase “historic turning point” has reappeared.", rec:"Pace slowly, narrate softly."},
+    {status:"PANIC DENIED", level:"good", reason:"Situation downgraded to “mild chaos.”", rec:"Relax slightly. Keep shoes on."},
+    {status:"FULL PANIC AUTHORISED", level:"bad", reason:"Nobody seems entirely sure what is happening.", rec:"Sit down and stare into the middle distance."},
+  ];
+
+  const processingSteps = [
+    "Contacting the Department of Global Vibes…",
+    "Reviewing News Cycle…",
+    "Assigning Permit Number…",
+  ];
+
+  let lastPermit = null;
+
+  function badgeColor(level){
+    if(level === "good") return "var(--good)";
+    if(level === "bad")  return "var(--bad)";
+    return "var(--warn)";
+  }
+
+  function randomPick(arr){
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 1100);
+  }
+
+  function renderPermit(permit){
+    const color = badgeColor(permit.level);
+    resultCard.innerHTML = `
+      <div class="meta">
+        <div>
+          <div class="badge show" style="border-color:${color}; color:${color};">
+            <span>●</span> ${permit.status}
+          </div>
+        </div>
+        <div class="idbox">
+          <strong>REQUEST ID: #${formatInt(permit.requestId)}</strong>
+          GLOBAL REQUESTS TODAY: ${formatInt(permit.globalCount)}
+        </div>
+      </div>
+
+      <p class="label">Reason</p>
+      <p class="text">${escapeHtml(permit.reason)}</p>
+
+      <p class="label">Recommended Panic Behaviour</p>
+      <p class="text">${escapeHtml(permit.recommendation)}</p>
+
+      <p class="muted">Issued by: <span style="font-family:var(--mono); color:var(--text);">Office of Situational Anxiety</span></p>
+    `;
+    enableActions(true);
+  }
+
+  function enableActions(on){
+    rerollBtn.disabled = !on;
+    copyBtn.disabled = !on;
+    pdfBtn.disabled = !on;
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  // Encode permit into URL for shareable links
+  function encodePermit(permit){
+    const payload = {
+      s: permit.status,
+      l: permit.level,
+      r: permit.reason,
+      p: permit.recommendation,
+      id: permit.requestId,
+      gc: permit.globalCount,
+      d: todayKey()
+    };
+    return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+
+  function decodePermit(b64){
+    try{
+      const json = decodeURIComponent(escape(atob(b64)));
+      const payload = JSON.parse(json);
+      if(!payload || !payload.s || !payload.r || !payload.p) return null;
+      return {
+        status: payload.s,
+        level: payload.l || "warn",
+        reason: payload.r,
+        recommendation: payload.p,
+        requestId: Number(payload.id || 0),
+        globalCount: Number(payload.gc || 0),
+        date: payload.d || todayKey()
+      };
+    }catch(e){
+      return null;
+    }
+  }
+
+  function setProcessing(on){
+    processingBox.hidden = !on;
+  }
+
+  async function doProcessingCeremony(){
+    setProcessing(true);
+    for(let i=0;i<processingSteps.length;i++){
+      processingText.textContent = processingSteps[i];
+      await wait(420);
+    }
+    setProcessing(false);
+  }
+
+  function wait(ms){ return new Promise(res => setTimeout(res, ms)); }
+
+  function createPermit(){
+    const newGlobal = getCount() + 1;
+    setCount(newGlobal);
+
+    const requestId = 18742 + nextRequestNumber();
+    const pick = randomPick(outputs);
+
+    return {
+      status: pick.status,
+      level: pick.level,
+      reason: pick.reason,
+      recommendation: pick.rec,
+      requestId,
+      globalCount: newGlobal,
+      date: todayKey()
+    };
+  }
+
+  async function generateAndRender(){
+    requestBtn.disabled = true;
+    enableActions(false);
+
+    await doProcessingCeremony();
+
+    lastPermit = createPermit();
+    updateHeaderCount();
+    renderPermit(lastPermit);
+
+    const encoded = encodePermit(lastPermit);
+    const url = new URL(window.location.href);
+    url.searchParams.set("p", encoded);
+    history.replaceState({}, "", url.toString());
+
+    requestBtn.disabled = false;
+  }
+
+  function reroll(){
+    if(!lastPermit) return;
+    const pick = randomPick(outputs);
+    lastPermit = {
+      ...lastPermit,
+      status: pick.status,
+      level: pick.level,
+      reason: pick.reason,
+      recommendation: pick.rec
+    };
+    renderPermit(lastPermit);
+
+    const encoded = encodePermit(lastPermit);
+    const url = new URL(window.location.href);
+    url.searchParams.set("p", encoded);
+    history.replaceState({}, "", url.toString());
+  }
+
+  async function copyLink(){
+    if(!lastPermit) return;
+    try{
+      await navigator.clipboard.writeText(window.location.href);
+      showToast("Link copied. Panic shared.");
+    }catch(e){
+      showToast("Couldn’t copy. Your clipboard denied the paperwork.");
+    }
+  }
+
+  function downloadPDF(){
+    if(!lastPermit) return;
+    if(!window.jspdf || !window.jspdf.jsPDF){
+      showToast("PDF engine not loaded yet. Try again.");
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit:"pt", format:"a4" });
+
+    const margin = 54;
+    let y = 78;
+
+    doc.setFont("courier", "bold");
+    doc.setFontSize(18);
+    doc.text("OFFICIAL PANIC AUTHORISATION", margin, y);
+
+    y += 20;
+    doc.setDrawColor(40);
+    doc.line(margin, y, 540, y);
+
+    y += 28;
+    doc.setFont("courier", "normal");
+    doc.setFontSize(12);
+
+    doc.text(`Permit Number: #${lastPermit.requestId}`, margin, y); y += 16;
+    doc.text(`Status: ${lastPermit.status}`, margin, y); y += 16;
+    doc.text(`Global Requests Today: ${lastPermit.globalCount}`, margin, y); y += 22;
+
+    doc.setFont("courier", "bold");
+    doc.text("Reason:", margin, y); y += 16;
+    doc.setFont("courier", "normal");
+    y = wrapText(doc, lastPermit.reason, margin, y, 540, 14);
+
+    y += 14;
+    doc.setFont("courier", "bold");
+    doc.text("Recommended Behaviour:", margin, y); y += 16;
+    doc.setFont("courier", "normal");
+    y = wrapText(doc, lastPermit.recommendation, margin, y, 540, 14);
+
+    // Include daily forecast in PDF (screenshot energy in paper form)
+    y += 22;
+    doc.setFont("courier", "bold");
+    doc.text("Daily Panic Forecast:", margin, y); y += 16;
+    doc.setFont("courier", "normal");
+    y = wrapText(doc, `Morning: ${forecastMorning.textContent}`, margin, y, 540, 14);
+    y = wrapText(doc, `Afternoon: ${forecastAfternoon.textContent}`, margin, y, 540, 14);
+    y = wrapText(doc, `Evening: ${forecastEvening.textContent}`, margin, y, 540, 14);
+
+    y += 18;
+    doc.setFont("courier", "italic");
+    doc.text("Issued by: Office of Situational Anxiety", margin, y);
+
+    doc.setFont("courier", "normal");
+    doc.setFontSize(10);
+    doc.text("PermissionToPanic.com • A Cantrightnow service • Satirical only", margin, 780);
+
+    doc.save(`panic-permit-${lastPermit.requestId}.pdf`);
+  }
+
+  function wrapText(doc, text, x, y, maxWidth, lineHeight){
+    const lines = doc.splitTextToSize(text, maxWidth - x);
+    lines.forEach(line => { doc.text(line, x, y); y += lineHeight; });
+    return y;
+  }
+
+  // ---- Wire up events
+  requestBtn.addEventListener("click", generateAndRender);
+  rerollBtn.addEventListener("click", reroll);
+  copyBtn.addEventListener("click", copyLink);
+  pdfBtn.addEventListener("click", downloadPDF);
+
+  // ---- Init
+  $("#year").textContent = new Date().getFullYear();
+  updateHeaderCount();
+  renderDailyForecast();
+  enableActions(false);
+
+  // Load from share URL
+  const params = new URLSearchParams(window.location.search);
+  if(params.has("p")){
+    const decoded = decodePermit(params.get("p"));
+    if(decoded){
+      lastPermit = decoded;
+      const current = getCount();
+      if(decoded.globalCount > current) setCount(decoded.globalCount);
+      updateHeaderCount();
+      renderPermit(lastPermit);
+    }
+  }
+})();
+</script>
+</body>
+</html>
